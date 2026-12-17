@@ -1,0 +1,188 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crownfall • محاصره</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#172623;color:#ffe8b7;font:15px Tahoma,Arial;overflow:hidden}canvas,#pins{position:absolute;inset:0}header,footer,button,.tag{background:linear-gradient(#213333f7,#0b171afa);border:1px solid #bd9a60;box-shadow:0 4px 14px #0007;border-radius:6px;color:inherit}header,footer{position:absolute;left:50%;transform:translateX(-50%);width:min(96%,760px);padding:12px;text-align:center}header{top:12px;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:7px}strong{font: bold 20px Georgia;letter-spacing:3px}footer{bottom:12px;line-height:1.9}button{font:bold 14px Tahoma,Arial;padding:10px;cursor:pointer;margin:3px}button:hover,.sel{outline:2px solid #ffe599;filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}.tag{position:absolute;transform:translate(-50%,-100%);margin:0;white-space:nowrap;padding:5px 9px;background:#501d16ed}.ours{background:#123e55ed}.main{background:linear-gradient(#efc576,#b47c38);color:#211706}#msg{color:#c2ddd5;font-size:13px}b{color:#ffda8e}#pins{direction:ltr}small{color:#ddd} @media(max-width:540px){strong{width:100%;font-size:16px}header,footer{padding:6px;font-size:13px}button{padding:8px;font-size:12px}.tag{padding:4px;font-size:11px}footer{bottom:5px}header{top:5px}}
+</style>
+<div id="pins"></div><header><strong>CROWNFALL</strong><span id="stats"></span><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button></header>
+<footer><div id="info"></div><div id="actions"></div><div id="msg"></div></footer>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const $=id=>document.getElementById(id),fa=n=>n.toLocaleString('fa-IR')
+let s={land:1,day:1,gold:135,army:32,mine:1,forge:1,owned:[0],ward:[],fire:0}
+try{s=JSON.parse(localStorage.crownfall1)||s}catch{}
+let target=1,busy=false,zoomLevel=1
+const names=['تاج‌دژ','بلک‌وود','ریون‌هیل','وست‌مارک','دژ یخ','سنگ‌تاج'],edges=[[0,1],[0,2],[1,3],[2,4],[3,4],[3,5],[4,5]]
+const own=i=>s.owned.includes(i),near=i=>edges.some(([a,b])=>a===i&&own(b)||b===i&&own(a))
+const defense=i=>[0,22,34,49,64,88][i]+(s.land-1)*24
+const power=()=>Math.floor(s.army*(1+.16*(s.forge-1)))
+const income=()=>10+6*s.mine+5*s.owned.length
+function nextDay(){
+ s.day++;s.gold+=income();s.fire=Math.max(0,s.fire-1)
+ if(s.day%5||s.owned.length===6)return ''
+ let i=s.owned.find(i=>i&&!s.ward.includes(i)&&edges.some(e=>e.includes(i)&&e.some(j=>!own(j))))
+ if(!i)return ''
+ s.owned=s.owned.filter(j=>j!==i)
+ return ' • دشمن '+names[i]+' را پس گرفت!'
+}
+function draw(note='برای حمله، یکی از دژهای قرمز کنار قلمروت را انتخاب کن.'){
+ try{localStorage.crownfall1=JSON.stringify(s)}catch{note+=' • ذخیره در دسترس نیست'}
+ $('stats').innerText='منطقه '+fa(s.land)+'  ·  روز '+fa(s.day)+'  |  طلا '+fa(s.gold)+'  |  ارتش '+fa(s.army)+'  |  قدرت '+fa(power())
+ $('pins').innerHTML=names.map((n,i)=>'<button class="tag '+(own(i)?'ours ':'')+(target===i?'sel':'')+'" onclick="selectFort('+i+')">'+(own(i)?'♜ ':near(i)?'⚔ ':'◇ ')+n+'</button>').join('')
+ let i=target,html=''
+ function btn(label,fn,cost=0,primary=false,disabled=false){
+ html+='<button '+(busy||cost>s.gold||disabled?'disabled ':'')+'class="'+(primary?'main':'')+'" onclick="'+fn+'">'+label+(cost?' · '+fa(cost):'')+'</button>'}
+ let detail=own(i)?i===0||s.ward.includes(i)?'محافظت‌شده':'در معرض ضدحمله':('دفاع '+fa(defense(i))+(near(i)?'':' • ابتدا دژ مجاور را فتح کن'))
+ $('info').innerHTML='<b>'+names[i]+'</b> • '+detail+' | درآمد روزانه '+fa(income())+' طلا'
+ if(s.owned.length===6)btn('ورود به منطقه بعد','advance()',0,true)
+ else if(!own(i)&&near(i)){
+ btn('حمله','attack(0)',0,true,!s.army)
+ btn(s.fire?'اژدها • '+fa(s.fire)+' روز':'آتش اژدها +۲۵','attack(25)',0,false,!!s.fire||!s.army)
+ }else if(own(i)&&i&&!s.ward.includes(i))btn('استحکامات','buy(2)',45,true)
+ btn('۱۰ سرباز','buy(0)',35)
+ btn('معدن '+fa(s.mine)+' ↑','buy(1)',65*s.mine)
+ btn('آهنگری '+fa(s.forge)+' ↑','buy(3)',75*s.forge)
+ btn('روز بعد','draw("خراج دریافت شد"+nextDay())')
+ $('actions').innerHTML=html
+ $('msg').innerText=note+'  •  ضدحمله هر ۵ روز به دژ بی‌حفاظ'
+ if(typeof THREE!=='undefined'&&window.ready)refresh()
+}
+function selectFort(i){if(!busy){target=i;draw(own(i)?'با استحکامات از دژهای مرزی محافظت کن.':'اگر قدرتت به دفاع برسد، پیروز می‌شوی.')}}
+function buy(k){
+ let cost=[35,65*s.mine,45,75*s.forge][k]
+ if(busy||s.gold<cost)return
+ s.gold-=cost
+ if(k===0)s.army+=10
+ if(k===1)s.mine++
+ if(k===2)s.ward.push(target)
+ if(k===3)s.forge++
+ draw(['۱۰ سرباز پیوستند','درآمد روزانه ۶ طلا بیشتر شد','دژ ایمن شد','ضریب قدرت ۰٫۱۶ بیشتر شد'][k])
+}
+function advance(){s.land++;s.owned=[0];s.ward=[];target=1;s.gold+=100;draw('پاداش فتح منطقه • ۱۰۰ طلا')}
+function attack(bonus){
+ if(busy||!s.army||own(target)||!near(target))return
+ busy=true
+ let i=target,d=defense(i),win=power()+bonus>=d
+ if(bonus)s.fire=4
+ draw(bonus?'اژدها در راه است…':'محاصره آغاز شد…')
+ march(i,bonus)
+ setTimeout(()=>{
+ let lost=Math.min(s.army,Math.ceil((win?.24:.42)*Math.max(6,d-bonus)/(1+.16*(s.forge-1))))
+ s.army-=lost
+ let loot=40+8*i
+ if(win){s.owned.push(i);s.gold+=loot}
+ busy=false
+ draw((win?'فتح '+names[i]+' و '+fa(loot)+' طلا':'شکست')+' • تلفات '+fa(lost)+nextDay())
+ },1900)
+}
+</script>
+<script>
+const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,180),r=new T.WebGLRenderer({antialias:true})
+document.body.prepend(r.domElement)
+r.setPixelRatio(Math.min(devicePixelRatio,1.6))
+scene.background=new T.Color(0xdac6a1);scene.fog=new T.FogExp2(0xdad4bc,.013)
+scene.add(new T.HemisphereLight(0xfff6eb,0x626854,1.5))
+const sun=new T.DirectionalLight(0xffdeaa,2.7)
+sun.position.set(-18,23,9);scene.add(sun)
+r.shadowMap.enabled=true;sun.castShadow=true
+Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24})
+sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004
+const P=[[0,9],[-6,4],[6,4],[-7,-5],[7,-5],[0,-12]]
+let seed=57
+function rand(){seed=seed*16807%2147483647;return seed/2147483647}
+function height(x,z){return .36*Math.sin(x*.6)+.38*Math.cos(z*.7)+.18*Math.sin(z+x)+Math.max(0,Math.abs(x)-10,-z-16)*(.36+.2*Math.sin(x+z*.5))}
+let geo=new T.PlaneGeometry(100,100,320,320).rotateX(-Math.PI/2),verts=geo.attributes.position,colors=[]
+for(let i=0;i<verts.count;i++){
+ let x=verts.getX(i),z=verts.getZ(i),h=height(x,z)
+ verts.setY(i,h+rand()*.09)
+ colors.push(...new T.Color(h>5?0xbab4a4:h>2?0x787761:0x829049).multiplyScalar(.57+rand()*.5).toArray())
+}
+geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals()
+let ground=new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true}))
+ground.receiveShadow=true;scene.add(ground)
+const shapes=[new T.BoxGeometry(),new T.CylinderGeometry(.5,.53,1,12),new T.ConeGeometry(.55,1,12),new T.IcosahedronGeometry(.55,0)],groups=shapes.map(()=>[]),dummy=new T.Object3D()
+function part(type,x,y,z,w,h,l,c,angle=0){
+ dummy.position.set(x,y,z);dummy.scale.set(w,h,l);dummy.rotation.y=angle;dummy.updateMatrix()
+ groups[type].push([dummy.matrix.clone(),new T.Color(c).multiplyScalar(.76+.32*rand())])
+}
+function dist(x,z,[a,b]){
+ let [u,v]=P[a],[j,k]=P[b],dx=j-u,dz=k-v,t=Math.max(0,Math.min(1,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz)))
+ return Math.hypot(x-u-dx*t,z-v-dz*t)
+}
+for(let e of edges){
+ let [a,b]=e
+ for(let i=0;i<=90;i++){
+ let t=i/90,x=P[a][0]*(1-t)+P[b][0]*t,z=P[a][1]*(1-t)+P[b][1]*t
+ part(1,x,height(x,z)+.03,z,.62,.17,.65,0xc09c68)
+ }}
+for(let i=0;i<4300;i++){
+ let x=rand()*52-26,z=rand()*46-29,y=height(x,z),h=.4+rand()*1.5
+ if(P.some(([a,b])=>Math.hypot(x-a,z-b)<3)||edges.some(e=>dist(x,z,e)<.63))continue
+ if(y>1.5||rand()<.12)part(3,x,y,z,h,h*.89,h,0x79776b,x)
+ else if(Math.cos(x*.7)+Math.sin(z*.8)+rand()>.32){
+ part(1,x,y+.2,z,.1,.6,.1,0x503623)
+ for(let j=0;j<2;j++)part(2,x,y+h*(.47+j*.32),z,h*(.55-j*.17),h*.77,h*(.55-j*.17),j?0x34563a:0x243e2b)
+ }}
+const flags=[],stone=0xc1b49a
+P.forEach(([x,z],i)=>{
+ let y=height(x,z),roof=i?0x773d2c:0x294359
+ part(1,x,y-.43,z,4.5,1.36,4.5,0x766b59)
+ for(let a of [-1,1]){
+ part(0,x,y+.65,z+a,2.5,1,.26,stone)
+ part(0,x+a*1.2,y+.65,z,.28,1,2,stone)
+ for(let j=-3;j<=3;j++)part(0,x+j*.32,y+1.23,z+a,.19,.24,.27,stone)
+ for(let b of [-1,1]){
+ let u=x+a*1.2,v=z+b
+ part(1,u,y+1,v,.72,1.7,.72,stone)
+ part(1,u,y+1.8,v,.84,.22,.84,0x998971)
+ part(2,u,y+2.4,v,.97,1.15,.97,roof)
+ part(0,u,y+1.45,v+.36,.09,.32,.07,0x201916)
+ }}
+ part(0,x,y+.57,z+1.15,.56,.86,.1,0x35211a)
+ part(0,x,y+1.38,z,1.45,2.45,1.35,stone)
+ for(let a of [-.4,0,.4])part(0,x+a,y+2.1,z+.69,.13,.43,.05,0x382b24)
+ part(2,x,y+3.1,z,2,1.35,2,roof)
+ part(1,x,y+3.9,z,.05,1.6,.05,0x382219)
+ let flag=new T.Mesh(shapes[0],new T.MeshBasicMaterial())
+ flag.position.set(x+.52,y+4.35,z);flag.scale.set(1,.57,.05);scene.add(flag);flags.push(flag)
+})
+groups.forEach((g,j)=>{
+ let m=new T.InstancedMesh(shapes[j],new T.MeshStandardMaterial(),g.length)
+ g.forEach(([matrix,c],i)=>{m.setMatrixAt(i,matrix);m.setColorAt(i,c)})
+ m.castShadow=m.receiveShadow=true;scene.add(m)
+})
+const ring=new T.Mesh(new T.TorusGeometry(2.33,.065,8,80),new T.MeshBasicMaterial({color:0xffdc77}))
+ring.rotation.x=Math.PI/2;scene.add(ring)
+function refresh(){
+ flags.forEach((f,i)=>f.material.color.set(own(i)?0x219def:0xd42b1f))
+ let [x,z]=P[target];ring.position.set(x,height(x,z)+.49,z)
+ P.forEach(([x,z],i)=>{
+ let p=new T.Vector3(x,height(x,z)+.3,z+2).project(cam),el=$('pins').children[i]
+ el.style.left=(1+p.x)*50+'%';el.style.top=(1+p.y)*50+'%'
+ })
+ r.render(scene,cam)
+}
+function resize(){
+ r.setSize(innerWidth,innerHeight)
+ cam.aspect=innerWidth/innerHeight
+ let d=Math.max(44,28/cam.aspect)/zoomLevel
+ cam.position.set(0,d*.79,d*.61);cam.lookAt(0,0,0)
+ cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.055,innerWidth,innerHeight)
+ cam.updateProjectionMatrix();cam.updateMatrixWorld();refresh()
+}
+function zoom(n){zoomLevel=Math.min(1.45,Math.max(.8,zoomLevel+n*.15));resize()}
+function march(i,fire){
+ let a=edges.find(e=>e.includes(i)&&e.some(own)).find(own),start=performance.now()
+ let units=Array.from({length:12},(_,j)=>{
+ let m=new T.Mesh(shapes[fire?3:1],new T.MeshStandardMaterial({color:fire?0xff7500:0x156db8}))
+ m.scale.set(.29,.59,.29);scene.add(m);return m})
+ function frame(now){
+ let t=(now-start)/1750
+ units.forEach((m,j)=>{
+ let f=Math.min(1,Math.max(0,t*1.4-j*.023)),[x,z]=P[a].map((v,k)=>v+(P[i][k]-v)*f)
+ m.position.set(x+.38*(j%3-1),height(x,z)+.44+(fire?4*Math.sin(f*Math.PI):0),z)
+ if(t>=1)scene.remove(m)
+ })
+ r.render(scene,cam);if(t<1)requestAnimationFrame(frame)
+ }requestAnimationFrame(frame)
+}
+window.ready=true;draw();resize();onresize=resize
+</script></html>
