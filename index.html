@@ -1,9 +1,52 @@
 <!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Crownfall • محاصره</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#172623;color:#ffe8b7;font:15px Tahoma,Arial;overflow:hidden}canvas,#pins{position:absolute;inset:0}header,footer,button,.tag{background:linear-gradient(#213333f7,#0b171afa);border:1px solid #bd9a60;box-shadow:0 4px 14px #0007;border-radius:6px;color:inherit}header,footer{position:absolute;left:50%;transform:translateX(-50%);width:min(96%,760px);padding:12px;text-align:center}header{top:12px;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:7px}strong{font: bold 20px Georgia;letter-spacing:3px}footer{bottom:12px;line-height:1.9}button{font:bold 14px Tahoma,Arial;padding:10px;cursor:pointer;margin:3px}button:hover,.sel{outline:2px solid #ffe599;filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}.tag{position:absolute;transform:translate(-50%,-100%);margin:0;white-space:nowrap;padding:5px 9px;background:#501d16ed}.ours{background:#123e55ed}.main{background:linear-gradient(#efc576,#b47c38);color:#211706}#msg{color:#c2ddd5;font-size:13px}b{color:#ffda8e}#pins{direction:ltr}small{color:#ddd} @media(max-width:540px){strong{width:100%;font-size:16px}header,footer{padding:6px;font-size:13px}button{padding:8px;font-size:12px}.tag{padding:4px;font-size:11px}footer{bottom:5px}header{top:5px}}
+*{box-sizing:border-box}body{margin:0;background:#172623;color:#ffe8b7;font:15px Tahoma,Arial;overflow:hidden}canvas,#pins{position:absolute;inset:0}header,footer,button,.tag{background:linear-gradient(#213333f7,#0b171afa);border:1px solid #bd9a60;box-shadow:0 4px 14px #0007;border-radius:6px;color:inherit}header,footer{position:absolute;left:50%;transform:translateX(-50%);width:min(96%,760px);padding:12px;text-align:center}header{top:12px;display:flex;align-items:center;justify-content:space-around;flex-wrap:wrap;gap:7px}strong{font: bold 20px Georgia;letter-spacing:3px}footer{bottom:12px;line-height:1.9}button{font:bold 14px Tahoma,Arial;padding:10px;cursor:pointer;margin:3px}button:hover,.sel{outline:2px solid #ffe599;filter:brightness(1.2)}button:disabled{opacity:.5;cursor:default}.tag{position:absolute;transform:translate(-50%,-100%);margin:0;white-space:nowrap;padding:5px 9px;background:#501d16ed}.ours{background:#123e55ed}.main{background:linear-gradient(#efc576,#b47c38);color:#211706}#msg{color:#c2ddd5;font-size:13px}b{color:#ffda8e}#pins{direction:ltr}small{color:#ddd}
+body{font-size:16px;height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header,footer{position:relative;inset:auto;transform:none;margin:6px auto;padding:8px;z-index:2}
+header{gap:6px;justify-content:space-between}
+#stats{display:flex;justify-content:space-evenly;gap:6px;flex:1;flex-wrap:wrap;font-size:14px}
+#stats span{white-space:nowrap}
+button{min-height:44px;min-width:44px;margin:0;touch-action:manipulation;padding:6px}
+#map{position:relative;overflow:hidden;isolation:isolate}
+#pins{z-index:1}
+.tag{transform:translate(-50%,-50%);min-height:40px;padding:4px 9px;direction:rtl}
+.tag:before{content:"";position:absolute;bottom:100%;height:30px;width:100%;left:0}
+.tag.sel{box-shadow:0 0 14px #ffd677a3}
+#actions{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px auto}
+#actions .combat{grid-column:span 2}
+#actions .solo{grid-column:1/-1}
+footer{line-height:1.55;font-size:14px;max-height:42dvh;overflow:auto}
+#msg{min-height:1.6em;font-size:14px}
+#roads{width:100%;height:100%;position:absolute;inset:0;background:radial-gradient(ellipse at 50% 50%,#738257,#263e32 75%,#172c2a)}
+#roads line{stroke:#efdb9d;stroke-width:3;stroke-dasharray:5 5;vector-effect:non-scaling-stroke}
+#roads circle{fill:#dfb978}
+@media(max-width:650px){
+ header{display:grid;grid-template-columns:44px 1fr 44px;padding:4px}
+ strong{font-size:16px;grid-column:2}
+ #stats{grid-column:1/-1;grid-row:2;font-size:13px}
+ header button{grid-row:1}
+ header button:first-of-type{grid-column:3}
+ header button:last-of-type{grid-column:1}
+ .tag{font-size:14px;padding:4px}
+ footer{padding:6px}
+ #actions{gap:4px}
+ button{padding:4px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body{grid-template-columns:40% 60%;grid-template-rows:auto 1fr}
+ header,footer{grid-column:1;margin:3px auto}
+ header{padding:3px;gap:3px}
+ strong{display:none}
+ #stats{font-size:13px}
+ footer{max-height:100%;min-height:0;align-self:start}
+ #map{grid-column:2;grid-row:1/3}
+ #actions{grid-template-columns:repeat(2,1fr)}
+ .tag{font-size:13px}
+}
 </style>
-<div id="pins"></div><header><strong>CROWNFALL</strong><span id="stats"></span><button onclick="zoom(-1)">−</button><button onclick="zoom(1)">+</button></header>
-<footer><div id="info"></div><div id="actions"></div><div id="msg"></div></footer>
+<header><strong>CROWNFALL</strong><span id="stats"></span><button aria-label="کوچک‌نمایی" onclick="zoom(-1)">−</button><button aria-label="بزرگ‌نمایی" onclick="zoom(1)">+</button></header>
+<main id="map"><svg id="roads" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div id="pins"></div></main>
+<footer><div id="info"></div><div id="actions"></div><div id="msg" role="status"></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
 const $=id=>document.getElementById(id),fa=n=>n.toLocaleString('fa-IR')
@@ -23,29 +66,41 @@ function nextDay(){
  s.owned=s.owned.filter(j=>j!==i)
  return ' • دشمن '+names[i]+' را پس گرفت!'
 }
-function draw(note='برای حمله، یکی از دژهای قرمز کنار قلمروت را انتخاب کن.'){
+function hint(){
+ if(s.owned.length===6)return 'همهٔ دژها فتح شدند. ارتشت را به منطقهٔ بعد ببر.'
+ if(own(target))return 'برای ادامه، یک دژ با نشان ⚔ را انتخاب کن.'
+ if(!near(target))return 'اول یکی از دژهای دارای نشان ⚔ را فتح کن.'
+ if(!s.army)return s.gold<35?'برای دریافت طلا «روز بعد» را بزن.':'اول ۱۰ سرباز بگیر.'
+ let gap=defense(target)-power()
+ if(gap<=0)return 'قدرتت کافیه! برای فتح '+names[target]+' روی «حمله» بزن.'
+ if(!s.fire&&gap<=25)return 'حملهٔ عادی شکست می‌خوره. از آتش اژدها استفاده کن.'
+ return fa(gap)+' قدرت کم داری. '+(s.gold>=35?'سرباز بگیر.':'برای دریافت طلا «روز بعد» را بزن.')
+}
+function draw(note=hint()){
  try{localStorage.crownfall1=JSON.stringify(s)}catch{note+=' • ذخیره در دسترس نیست'}
- $('stats').innerText='منطقه '+fa(s.land)+'  ·  روز '+fa(s.day)+'  |  طلا '+fa(s.gold)+'  |  ارتش '+fa(s.army)+'  |  قدرت '+fa(power())
+ $('stats').innerHTML=['منطقه '+fa(s.land),'روز '+fa(s.day),'طلا '+fa(s.gold),'ارتش '+fa(s.army),'قدرت '+fa(power())].map(v=>'<span>'+v+'</span>').join('')
  $('pins').innerHTML=names.map((n,i)=>'<button class="tag '+(own(i)?'ours ':'')+(target===i?'sel':'')+'" onclick="selectFort('+i+')">'+(own(i)?'♜ ':near(i)?'⚔ ':'◇ ')+n+'</button>').join('')
  let i=target,html=''
  function btn(label,fn,cost=0,primary=false,disabled=false){
- html+='<button '+(busy||cost>s.gold||disabled?'disabled ':'')+'class="'+(primary?'main':'')+'" onclick="'+fn+'">'+label+(cost?' · '+fa(cost):'')+'</button>'}
+ let cls=fn.startsWith('attack')?'combat ':primary?'solo ':''
+ html+='<button '+(busy||cost>s.gold||disabled?'disabled ':'')+'class="'+cls+(primary?'main':'')+'" onclick="'+fn+'">'+label+(cost?' · '+fa(cost):'')+'</button>'}
  let detail=own(i)?i===0||s.ward.includes(i)?'محافظت‌شده':'در معرض ضدحمله':('دفاع '+fa(defense(i))+(near(i)?'':' • ابتدا دژ مجاور را فتح کن'))
- $('info').innerHTML='<b>'+names[i]+'</b> • '+detail+' | درآمد روزانه '+fa(income())+' طلا'
+ $('info').innerHTML='<b>'+names[i]+'</b> • '+detail+' | روزانه '+fa(income())+' طلا'+(s.day%5===4&&s.owned.length<6?' • فردا ضدحمله!':'')
  if(s.owned.length===6)btn('ورود به منطقه بعد','advance()',0,true)
  else if(!own(i)&&near(i)){
- btn('حمله','attack(0)',0,true,!s.army)
- btn(s.fire?'اژدها • '+fa(s.fire)+' روز':'آتش اژدها +۲۵','attack(25)',0,false,!!s.fire||!s.army)
+ btn('حمله','attack(0)',0,power()>=defense(i),!s.army)
+ btn(s.fire?'اژدها • '+fa(s.fire)+' روز':'آتش اژدها +۲۵','attack(25)',0,!s.fire&&power()<defense(i)&&power()+25>=defense(i),!!s.fire||!s.army)
  }else if(own(i)&&i&&!s.ward.includes(i))btn('استحکامات','buy(2)',45,true)
  btn('۱۰ سرباز','buy(0)',35)
  btn('معدن '+fa(s.mine)+' ↑','buy(1)',65*s.mine)
  btn('آهنگری '+fa(s.forge)+' ↑','buy(3)',75*s.forge)
- btn('روز بعد','draw("خراج دریافت شد"+nextDay())')
+ btn('روز بعد','rest()')
  $('actions').innerHTML=html
- $('msg').innerText=note+'  •  ضدحمله هر ۵ روز به دژ بی‌حفاظ'
- if(typeof THREE!=='undefined'&&window.ready)refresh()
+ $('msg').innerText=note
+ resize()
 }
-function selectFort(i){if(!busy){target=i;draw(own(i)?'با استحکامات از دژهای مرزی محافظت کن.':'اگر قدرتت به دفاع برسد، پیروز می‌شوی.')}}
+function rest(){if(!busy)draw('خراج دریافت شد'+nextDay())}
+function selectFort(i){if(!busy){target=i;draw()}}
 function buy(k){
  let cost=[35,65*s.mine,45,75*s.forge][k]
  if(busy||s.gold<cost)return
@@ -75,14 +130,31 @@ function attack(bonus){
 }
 </script>
 <script>
+let resize=flatMap,march=()=>{},zoom=()=>{}
+function flatMap(){
+ document.querySelectorAll('header button').forEach(b=>b.disabled=true)
+ $('roads').style.display='block'
+ let points=[[50,87],[22,65],[78,65],[22,36],[78,36],[50,13]]
+ $('roads').innerHTML=edges.map(([a,b])=>'<line x1="'+points[a][0]+'" y1="'+points[a][1]+'" x2="'+points[b][0]+'" y2="'+points[b][1]+'"/>').join('')
+ points.forEach(([x,y],i)=>{
+  let el=$('pins').children[i];el.style.left=x+'%';el.style.top=y+'%'
+ })
+}
+function fallback(){
+ $('map').querySelector('canvas')?.remove()
+ resize=flatMap;zoom=()=>{};march=()=>{};flatMap()
+}
+function initMap(){
 const T=THREE,scene=new T.Scene(),cam=new T.PerspectiveCamera(42,1,.1,180),r=new T.WebGLRenderer({antialias:true})
-document.body.prepend(r.domElement)
-r.setPixelRatio(Math.min(devicePixelRatio,1.6))
+$('map').prepend(r.domElement)
+$('roads').style.display='none'
+r.domElement.addEventListener('webglcontextlost',fallback)
+r.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.25:1.6))
 scene.background=new T.Color(0xdac6a1);scene.fog=new T.FogExp2(0xdad4bc,.013)
 scene.add(new T.HemisphereLight(0xfff6eb,0x626854,1.5))
 const sun=new T.DirectionalLight(0xffdeaa,2.7)
 sun.position.set(-18,23,9);scene.add(sun)
-r.shadowMap.enabled=true;sun.castShadow=true
+r.shadowMap.enabled=innerWidth>=700;sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-24,right:24,top:24,bottom:-24})
 sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0004
 const P=[[0,9],[-6,4],[6,4],[-7,-5],[7,-5],[0,-12]]
@@ -156,20 +228,25 @@ function refresh(){
  let [x,z]=P[target];ring.position.set(x,height(x,z)+.49,z)
  P.forEach(([x,z],i)=>{
  let p=new T.Vector3(x,height(x,z)+.3,z+2).project(cam),el=$('pins').children[i]
- el.style.left=(1+p.x)*50+'%';el.style.top=(1+p.y)*50+'%'
+ let w=$('map').clientWidth,h=$('map').clientHeight
+ let margin=el.offsetWidth/2+6
+ el.style.left=Math.max(margin,Math.min(w-margin,(1+p.x)*w/2))+'px'
+ el.style.top=Math.max(25,Math.min(h-25,(1+p.y)*h/2))+'px'
  })
  r.render(scene,cam)
 }
-function resize(){
- r.setSize(innerWidth,innerHeight)
- cam.aspect=innerWidth/innerHeight
- let d=Math.max(44,28/cam.aspect)/zoomLevel
+resize=function(){
+ let w=$('map').clientWidth,h=$('map').clientHeight
+ if(!w||!h)return
+ r.setSize(w,h)
+ cam.aspect=w/h
+ let d=Math.max(31,27/cam.aspect)/zoomLevel
  cam.position.set(0,d*.79,d*.61);cam.lookAt(0,0,0)
- cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.055,innerWidth,innerHeight)
+ cam.setViewOffset(w,h,0,h*.08,w,h)
  cam.updateProjectionMatrix();cam.updateMatrixWorld();refresh()
 }
-function zoom(n){zoomLevel=Math.min(1.45,Math.max(.8,zoomLevel+n*.15));resize()}
-function march(i,fire){
+zoom=function(n){zoomLevel=Math.min(1.1,Math.max(.92,zoomLevel+n*.08));resize()}
+march=function(i,fire){
  let a=edges.find(e=>e.includes(i)&&e.some(own)).find(own),start=performance.now()
  let units=Array.from({length:12},(_,j)=>{
  let m=new T.Mesh(shapes[fire?3:1],new T.MeshStandardMaterial({color:fire?0xff7500:0x156db8}))
@@ -184,5 +261,11 @@ function march(i,fire){
  r.render(scene,cam);if(t<1)requestAnimationFrame(frame)
  }requestAnimationFrame(frame)
 }
-window.ready=true;draw();resize();onresize=resize
+}
+if(own(target))target=names.findIndex((_,i)=>!own(i)&&near(i))
+if(target<0)target=0
+try{initMap();draw()}catch(error){console.warn(error);resize=flatMap;draw();fallback()}
+onresize=()=>resize()
+if(window.ResizeObserver)new ResizeObserver(()=>resize()).observe($('map'))
 </script></html>
+
